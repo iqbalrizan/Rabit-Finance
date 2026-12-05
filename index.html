@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Budget Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef3f2; --surface:#ffffff; --ink:#0f2a2b; --muted:#5c7274; --line:#d5e0df;
+  --brand:#0e5a57; --brand-ink:#ffffff; --in:#0e8a5f; --out:#c2410c; --warn:#d99a00; --track:#e3ecea;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1819; --surface:#122426; --ink:#e6f1ef; --muted:#8fa9ab; --line:#223a3c;
+    --brand:#3fbfb5; --brand-ink:#06201f; --in:#4cd39b; --out:#ff8a57; --warn:#f2c14e; --track:#1b3335; }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;min-height:100vh}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:20px;font-weight:800;margin:0;letter-spacing:-.01em}
+.month{display:flex;align-items:center;gap:6px}
+.month span{min-width:140px;text-align:center;font-weight:700}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.icon{background:var(--surface);border:1px solid var(--line);border-radius:10px;width:36px;height:36px;font-size:16px}
+.hero{background:var(--brand);color:var(--brand-ink);border-radius:20px;padding:26px 24px;margin-bottom:14px}
+.hero small{opacity:.8;font-size:13px}
+.hero .big{font-size:clamp(30px,7vw,48px);font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:4px 0 16px}
+.hero .row{display:flex;gap:28px;flex-wrap:wrap}
+.hero .row b{display:block;font-size:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h2{font-size:15px;font-weight:800;margin:0 0 12px}
+.full{grid-column:1/-1}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+form .span{grid-column:1/-1}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+input,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:9px;font-weight:700;color:var(--muted)}
+.seg button.on.out{background:var(--out);color:#fff}
+.seg button.on.in{background:var(--in);color:#fff}
+.primary{background:var(--brand);color:var(--brand-ink);border:0;border-radius:10px;padding:11px;font-weight:800}
+.bud{margin-bottom:14px}
+.bud:last-child{margin-bottom:0}
+.bud .top{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:5px}
+.bud .top b{font-weight:700}
+.bud .top span{color:var(--muted);font-size:13px}
+.track{height:9px;background:var(--track);border-radius:9px;overflow:hidden}
+.fill{height:100%;border-radius:9px;background:var(--brand);transition:width .3s}
+.fill.warn{background:var(--warn)}
+.fill.over{background:var(--out)}
+.lim{margin-top:6px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.lim input{padding:5px 8px;width:140px;font-size:13px}
+ul{list-style:none;margin:0;padding:0}
+.tx{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.tx:first-child{border-top:0}
+.tx .m{flex:1;min-width:0}
+.tx .m b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .m small{color:var(--muted);font-size:12px}
+.amt{font-weight:800;font-size:14px;white-space:nowrap}
+.amt.in{color:var(--in)} .amt.out{color:var(--out)}
+.del{background:none;border:0;color:var(--muted);font-size:18px;padding:4px 8px;border-radius:8px}
+.del:hover{color:var(--out)}
+.empty{color:var(--muted);font-size:14px;padding:6px 0}
+.tools{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Budget Planner</h1>
+    <div class="month">
+      <button class="icon" id="prev" aria-label="Bulan sebelumnya">‹</button>
+      <span id="monthLabel"></span>
+      <button class="icon" id="next" aria-label="Bulan berikutnya">›</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <small>Sisa saldo bulan ini</small>
+    <div class="big" id="balance">Rp0</div>
+    <div class="row">
+      <div><small>Pemasukan</small><b id="sumIn">Rp0</b></div>
+      <div><small>Pengeluaran</small><b id="sumOut">Rp0</b></div>
+      <div><small>Total anggaran terpakai</small><b id="sumBud">–</b></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Catat transaksi</h2>
+      <form id="form">
+        <div class="span seg" id="seg">
+          <button type="button" class="on out" data-t="out">Pengeluaran</button>
+          <button type="button" data-t="in">Pemasukan</button>
+        </div>
+        <div><label for="amt">Jumlah (Rp)</label><input id="amt" type="number" min="1" inputmode="numeric" required placeholder="50000"></div>
+        <div><label for="date">Tanggal</label><input id="date" type="date" required></div>
+        <div><label for="cat">Kategori</label><select id="cat"></select></div>
+        <div><label for="note">Catatan</label><input id="note" type="text" maxlength="60" placeholder="Makan siang"></div>
+        <button class="primary span" type="submit">Simpan transaksi</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Anggaran per kategori</h2>
+      <div id="budgets"></div>
+    </section>
+
+    <section class="card full">
+      <h2>Transaksi bulan ini</h2>
+      <ul id="list"></ul>
+      <div class="tools">
+        <button class="ghost" id="csv">Unduh CSV</button>
+        <button class="ghost" id="reset">Hapus semua data</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const CATS = {
+  out: ['Makan','Transportasi','Tagihan','Belanja','Hiburan','Kesehatan','Tabungan','Lainnya'],
+  in:  ['Gaji','Bonus','Usaha','Lainnya']
+};
+const KEY = 'budget-planner-v1';
+const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
+const $ = id => document.getElementById(id);
+
+let state = { tx: [], budgets: {} };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) state = s; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+
+let cur = new Date(); cur.setDate(1);
+let type = 'out';
+
+const ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+const today = () => { const d = new Date(); return d.toISOString().slice(0, 10); };
+
+function fillCats() {
+  $('cat').innerHTML = CATS[type].map(c => `<option>${c}</option>`).join('');
+}
+
+function render() {
+  $('monthLabel').textContent = cur.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+  const key = ym(cur);
+  const rows = state.tx.filter(t => t.date.startsWith(key)).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  const inc = rows.filter(t => t.type === 'in').reduce((s, t) => s + t.amt, 0);
+  const out = rows.filter(t => t.type === 'out').reduce((s, t) => s + t.amt, 0);
+  $('balance').textContent = rp(inc - out);
+  $('sumIn').textContent = rp(inc);
+  $('sumOut').textContent = rp(out);
+
+  // budgets
+  const spent = {};
+  rows.filter(t => t.type === 'out').forEach(t => spent[t.cat] = (spent[t.cat] || 0) + t.amt);
+  let totLim = 0, totSpent = 0;
+  $('budgets').innerHTML = CATS.out.map(c => {
+    const lim = state.budgets[c] || 0, sp = spent[c] || 0;
+    if (lim) { totLim += lim; totSpent += sp; }
+    const pct = lim ? Math.min(100, sp / lim * 100) : 0;
+    const cls = lim && sp > lim ? 'over' : pct >= 80 ? 'warn' : '';
+    const info = lim ? (sp > lim ? `Lebih ${rp(sp - lim)}` : `Sisa ${rp(lim - sp)}`) : (sp ? rp(sp) : 'Belum diatur');
+    return `<div class="bud">
+      <div class="top"><b>${c}</b><span>${lim ? rp(sp) + ' / ' + rp(lim) : ''} ${lim ? '· ' : ''}${info}</span></div>
+      <div class="track"><div class="fill ${cls}" style="width:${pct}%"></div></div>
+      <div class="lim"><label for="b-${c}" style="margin:0">Batas bulanan</label>
+        <input id="b-${c}" type="number" min="0" value="${lim || ''}" placeholder="0" data-cat="${c}"></div>
+    </div>`;
+  }).join('');
+  $('sumBud').textContent = totLim ? Math.round(totSpent / totLim * 100) + '%' : '–';
+
+  // list
+  $('list').innerHTML = rows.length ? rows.map(t => `
+    <li class="tx">
+      <div class="m"><b>${esc(t.note || t.cat)}</b><small>${t.cat} · ${new Date(t.date + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</small></div>
+      <div class="amt ${t.type}">${t.type === 'in' ? '+' : '−'}${rp(t.amt)}</div>
+      <button class="del" data-id="${t.id}" aria-label="Hapus transaksi">×</button>
+    </li>`).join('') : '<li class="empty">Belum ada transaksi di bulan ini. Catat yang pertama di formulir di atas.</li>';
+}
+
+function esc(s) { return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+$('seg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  type = b.dataset.t;
+  [...$('seg').children].forEach(x => x.className = x === b ? 'on ' + type : '');
+  fillCats();
+});
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const amt = parseFloat($('amt').value);
+  if (!(amt > 0)) return;
+  state.tx.push({ id: Date.now(), date: $('date').value, type, cat: $('cat').value, note: $('note').value.trim(), amt });
+  save();
+  const d = new Date($('date').value + 'T00:00'); cur = new Date(d.getFullYear(), d.getMonth(), 1);
+  $('amt').value = ''; $('note').value = '';
+  render();
+});
+
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('.del'); if (!b) return;
+  state.tx = state.tx.filter(t => t.id !== +b.dataset.id);
+  save(); render();
+});
+
+$('budgets').addEventListener('change', e => {
+  const c = e.target.dataset.cat; if (!c) return;
+  const v = parseFloat(e.target.value);
+  if (v > 0) state.budgets[c] = v; else delete state.budgets[c];
+  save(); render();
+});
+
+$('prev').onclick = () => { cur = new Date(cur.getFullYear(), cur.getMonth() - 1, 1); render(); };
+$('next').onclick = () => { cur = new Date(cur.getFullYear(), cur.getMonth() + 1, 1); render(); };
+
+$('csv').onclick = () => {
+  const rows = [['Tanggal', 'Tipe', 'Kategori', 'Catatan', 'Jumlah']]
+    .concat(state.tx.slice().sort((a, b) => a.date.localeCompare(b.date))
+      .map(t => [t.date, t.type === 'in' ? 'Pemasukan' : 'Pengeluaran', t.cat, '"' + t.note.replace(/"/g, '""') + '"', t.amt]));
+  const url = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'budget-planner.csv'; a.click();
+  URL.revokeObjectURL(url);
+};
+
+$('reset').onclick = () => {
+  if (confirm('Hapus semua transaksi dan anggaran? Tindakan ini tidak bisa dibatalkan.')) {
+    state = { tx: [], budgets: {} }; save(); render();
+  }
+};
+
+$('date').value = today();
+fillCats();
+render();
+</script>
+</body>
+</html>
